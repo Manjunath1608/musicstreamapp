@@ -1,0 +1,150 @@
+﻿<!DOCTYPE html>
+<html>
+<head>
+    <title>MusicStream Debug</title>
+    <style>
+        body { font-family: Arial; padding: 20px; background: #000; color: white; }
+        button { margin: 5px; padding: 10px; background: #1DB954; border: none; color: white; border-radius: 5px; cursor: pointer; }
+        .result { margin: 10px 0; padding: 10px; border-radius: 5px; }
+        .success { background: #2ecc71; }
+        .error { background: #e74c3c; }
+        .loading { background: #f39c12; }
+    </style>
+</head>
+<body>
+    <h1>🎵 MusicStream Debug Page</h1>
+    
+    <div>
+        <h3>Test Login</h3>
+        <button onclick="testLogin()">Test Login (admin@example.com / admin123)</button>
+        <button onclick="testSignup()">Test Signup (new user)</button>
+        <div id="login-result" class="result loading">Login result will appear here</div>
+    </div>
+    
+    <div>
+        <h3>Test Music API</h3>
+        <button onclick="testMusic()">Load Music</button>
+        <div id="music-result" class="result loading">Music result will appear here</div>
+        <div id="music-list"></div>
+    </div>
+    
+    <div>
+        <h3>Test Audio Playback</h3>
+        <button onclick="playSample()">Play Sample Audio</button>
+        <audio id="test-audio" controls></audio>
+    </div>
+    
+    <script>
+        async function testLogin() {
+            const result = document.getElementById('login-result');
+            result.className = 'result loading';
+            result.innerHTML = 'Testing login...';
+            
+            try {
+                const response = await fetch('http://localhost:5000/api/auth/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email: 'admin@example.com', password: 'admin123' })
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok && data.success) {
+                    result.className = 'result success';
+                    result.innerHTML = \✅ Login successful! Token: \...\;
+                    localStorage.setItem('token', data.session?.access_token || '');
+                } else {
+                    result.className = 'result error';
+                    result.innerHTML = \❌ Login failed: \\;
+                }
+            } catch (err) {
+                result.className = 'result error';
+                result.innerHTML = \❌ Error: \\;
+            }
+        }
+        
+        async function testSignup() {
+            const result = document.getElementById('login-result');
+            result.className = 'result loading';
+            result.innerHTML = 'Testing signup...';
+            
+            const randomEmail = \	est\@example.com\;
+            
+            try {
+                const response = await fetch('http://localhost:5000/api/auth/signup', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email: randomEmail, password: 'Password123!' })
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok && data.success) {
+                    result.className = 'result success';
+                    result.innerHTML = \✅ Signup successful for \\;
+                } else {
+                    result.className = 'result error';
+                    result.innerHTML = \❌ Signup failed: \\;
+                }
+            } catch (err) {
+                result.className = 'result error';
+                result.innerHTML = \❌ Error: \\;
+            }
+        }
+        
+        async function testMusic() {
+            const result = document.getElementById('music-result');
+            const list = document.getElementById('music-list');
+            result.className = 'result loading';
+            result.innerHTML = 'Loading music...';
+            list.innerHTML = '';
+            
+            try {
+                const response = await fetch('http://localhost:5000/api/music');
+                const data = await response.json();
+                
+                if (response.ok && data.success) {
+                    result.className = 'result success';
+                    result.innerHTML = \✅ Loaded \ tracks\;
+                    
+                    if (data.data && data.data.length > 0) {
+                        list.innerHTML = '<h4>Tracks:</h4><ul>';
+                        data.data.forEach(track => {
+                            list.innerHTML += \
+                                <li>
+                                    <strong>\</strong> by \
+                                    <button onclick="playTrack('\')">Play</button>
+                                </li>
+                            \;
+                        });
+                        list.innerHTML += '</ul>';
+                    }
+                } else {
+                    result.className = 'result error';
+                    result.innerHTML = \❌ Failed: \\;
+                }
+            } catch (err) {
+                result.className = 'result error';
+                result.innerHTML = \❌ Error: \\;
+            }
+        }
+        
+        function playTrack(url) {
+            const audio = document.getElementById('test-audio');
+            audio.src = url;
+            audio.play().catch(err => {
+                alert('Playback failed: ' + err.message);
+            });
+        }
+        
+        function playSample() {
+            playTrack('https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3');
+        }
+        
+        // Auto-test on load
+        window.onload = function() {
+            testMusic();
+        };
+    </script>
+</body>
+</html>
